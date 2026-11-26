@@ -1,0 +1,25 @@
+# Configurazione dell'esperimento. Le due configurazioni condividono
+# corpus, chunking, recupero e prompt di generazione: cambia solo la fase
+# esplicita di controllo delle evidenze.
+
+corpus:
+  input_dir: data/corpus_demo     # cartella con PDF / HTML / TXT / MD
+  index_dir: data/index           # dove salvare i passaggi indicizzati
+  max_chars: 1500                 # lunghezza massima di un passaggio
+  overlap_chars: 200
+
+retrieval:
+  mode: hybrid                    # bm25 | dense | hybrid
+  top_k: 5
+  candidates: 30                  # candidati per ciascun recuperatore prima della fusione
+  rrf_k: 60
+  embedding_model: intfloat/multilingual-e5-base
+
+llm:
+  provider: mock                  # mock | anthropic
+  model: null                     # con provider anthropic: claude-opus-5-5 (default)
+  effort: medium                  # low | medium | high
+  max_tokens: 4000
+
+run:
+  output_dir: runs

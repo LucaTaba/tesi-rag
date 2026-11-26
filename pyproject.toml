@@ -1,0 +1,28 @@
+[project]
+name = "ragtesi"
+version = "0.1.0"
+description = "Prototipo sperimentale: RAG di riferimento vs RAG con controllo della sufficienza delle evidenze (regolamenti universitari)"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.24",
+  "pypdf>=4.0",
+  "beautifulsoup4>=4.12",
+  "pyyaml>=6.0",
+  "pydantic>=2.0",
+]
+
+[project.optional-dependencies]
+dense = ["sentence-transformers>=3.0"]
+anthropic = ["anthropic>=2.0"]
+openai = ["openai>=1.40"]
+dev = ["pytest>=8"]
+
+[project.scripts]
+ragtesi = "ragtesi.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["ragtesi*"]

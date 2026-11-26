@@ -1,0 +1,23 @@
+REGOLAMENTO DI ESEMPIO (TESTO FITTIZIO, SOLO PER I TEST DEL PROTOTIPO)
+
+Art. 1 - Ambito di applicazione
+1. Il presente regolamento disciplina gli esami di profitto e la prova finale dei corsi di laurea dell'Ateneo di Esempio.
+
+Art. 2 - Appelli d'esame
+1. Per ciascun insegnamento sono previsti almeno cinque appelli d'esame per anno accademico.
+2. Gli appelli sono distribuiti nelle sessioni invernale, estiva e autunnale.
+3. Tra due appelli dello stesso insegnamento devono intercorrere almeno quattordici giorni.
+
+Art. 3 - Iscrizione agli esami
+1. Lo studente si iscrive agli appelli tramite il portale online entro tre giorni dalla data dell'appello.
+2. Lo studente non in regola con il pagamento delle tasse non può sostenere esami.
+
+Art. 4 - Valutazione e rifiuto del voto
+1. Il voto è espresso in trentesimi; l'esame è superato con un voto non inferiore a diciotto trentesimi.
+2. Lo studente può rifiutare il voto entro cinque giorni dalla pubblicazione dell'esito.
+3. La lode può essere attribuita solo con voto pieno di trenta trentesimi.
+
+Art. 5 - Prova finale
+1. Per essere ammesso alla prova finale lo studente deve aver acquisito tutti i crediti previsti dal piano di studi, ad eccezione di quelli attribuiti alla prova finale.
+2. La domanda di conseguimento del titolo va presentata entro le scadenze pubblicate dalla Segreteria.
+3. Il voto di laurea è espresso in centodecimi.
