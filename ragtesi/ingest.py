@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections import Counter
 from pathlib import Path
 
 from bs4 import BeautifulSoup
@@ -23,8 +24,16 @@ ARTICLE_RE = re.compile(
 
 
 def _read_pdf(path: Path) -> list[tuple[int, str]]:
-    reader = PdfReader(str(path))
-    return [(i + 1, page.extract_text() or "") for i, page in enumerate(reader.pages)]
+    # pypdfium2 estrae il testo dei regolamenti UniPD senza spezzare le parole;
+    # pypdf resta come alternativa se pypdfium2 non è installato.
+    try:
+        import pypdfium2 as pdfium
+
+        doc = pdfium.PdfDocument(str(path))
+        return [(i + 1, doc[i].get_textpage().get_text_range()) for i in range(len(doc))]
+    except ImportError:
+        reader = PdfReader(str(path))
+        return [(i + 1, page.extract_text() or "") for i, page in enumerate(reader.pages)]
 
 
 def _read_html(path: Path) -> list[tuple[int | None, str]]:
@@ -41,8 +50,13 @@ def _read_text(path: Path) -> list[tuple[int | None, str]]:
 READERS = {".pdf": _read_pdf, ".html": _read_html, ".htm": _read_html, ".txt": _read_text, ".md": _read_text}
 
 
+TOC_LINE_RE = re.compile(r"(\.{3,}|…{2,})\s*\d+\s*$")  # riga di indice: "Art. 1 - ... ..... 3"
+
+
 def _clean(text: str) -> str:
-    text = text.replace("­", "")                 # trattini morbidi
+    text = text.replace("\u00ad", "").replace("\r", "").replace("\u00a0", " ")  # trattini morbidi, ritorni a capo Windows
+    text = re.sub(r"^\s*\d{1,3}\s*$", "", text, flags=re.MULTILINE)  # numeri di pagina isolati
+    text = re.sub(r"^.*(\.{5,}|…{3,}).*$", "", text, flags=re.MULTILINE)  # righe dell'indice
     text = re.sub(r"(\w)-\n(\w)", r"\1\2", text)      # parole spezzate a fine riga
     text = re.sub(r"[ \t]+", " ", text)
     text = re.sub(r"\n{3,}", "\n\n", text)
@@ -85,7 +99,8 @@ def split_document(doc_id: str, title: str, pages: list[tuple[int | None, str]],
                 current = p
         return current
 
-    matches = list(ARTICLE_RE.finditer(full))
+    # Le righe dell'indice ("Art. 5 - ... ..... 7") non sono inizi di articolo
+    matches = [m for m in ARTICLE_RE.finditer(full) if not TOC_LINE_RE.search(m.group(0))]
     sections: list[tuple[str | None, int, str]] = []
     if not matches:
         sections.append((None, 0, full))
@@ -98,6 +113,12 @@ def split_document(doc_id: str, title: str, pages: list[tuple[int | None, str]],
             if m.group(2).strip():
                 heading += " - " + m.group(2).strip()
             sections.append((heading, m.start(), full[m.start():end]))
+
+    # Un titolo d'indice andato a capo può sembrare l'inizio di un articolo: se lo stesso
+    # articolo compare più volte, scarta le occorrenze quasi vuote.
+    keys = Counter(_slug(h.split(" - ")[0]) for h, _, _ in sections if h)
+    sections = [(h, o, b) for h, o, b in sections
+                if not (h and keys[_slug(h.split(" - ")[0])] > 1 and len(b.strip()) < 300)]
 
     passages: list[Passage] = []
     for heading, offset, body in sections:
