@@ -27,23 +27,35 @@ def load_dataset(path: str | Path) -> list[DatasetItem]:
         return [DatasetItem(**json.loads(l)) for l in f if l.strip() and not l.startswith("//")]
 
 
+def _answer_one(pipe, name, item, rep) -> dict:
+    try:
+        r = pipe.answer(item.question, question_id=item.id)
+        rec = json.loads(r.model_dump_json())
+    except Exception as e:  # un errore su una domanda non deve fermare l'esperimento
+        rec = {"question_id": item.id, "question": item.question, "config": name, "error": repr(e)}
+    rec["repeat"] = rep
+    print(f"[{name}] {item.id} (rip. {rep}) -> {rec.get('decision', 'ERRORE')}", flush=True)
+    return rec
+
+
 def run_experiment(pipelines: dict, dataset: list[DatasetItem], output_dir: str | Path,
-                   repeats: int = 1) -> Path:
+                   repeats: int = 1, workers: int = 1) -> Path:
+    """Esegue ogni configurazione su tutto il dataset.
+
+    Con workers > 1 le domande vengono inviate in parallelo (le chiamate al modello
+    sono indipendenti); l'ordine nel file di output resta quello del dataset.
+    """
+    from concurrent.futures import ThreadPoolExecutor
+
     out = Path(output_dir) / datetime.now().strftime("%Y%m%d-%H%M%S")
     out.mkdir(parents=True, exist_ok=True)
+    jobs = [(rep, item) for rep in range(repeats) for item in dataset]
     for name, pipe in pipelines.items():
+        with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
+            records = list(ex.map(lambda j: _answer_one(pipe, name, j[1], j[0]), jobs))
         with open(out / f"{name}.jsonl", "w", encoding="utf-8") as f:
-            for rep in range(repeats):
-                for item in dataset:
-                    try:
-                        r = pipe.answer(item.question, question_id=item.id)
-                        rec = json.loads(r.model_dump_json())
-                    except Exception as e:  # un errore su una domanda non deve fermare l'esperimento
-                        rec = {"question_id": item.id, "question": item.question, "config": name,
-                               "error": repr(e)}
-                    rec["repeat"] = rep
-                    f.write(json.dumps(rec, ensure_ascii=False) + "\n")
-                    print(f"[{name}] {item.id} -> {rec.get('decision', 'ERRORE')}")
+            for rec in records:
+                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
     return out
 
 

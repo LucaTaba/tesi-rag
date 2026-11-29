@@ -52,7 +52,7 @@ python -m ragtesi --cfg configs/unipd_claude.yaml retrieve "Entro quando posso r
 python -m ragtesi --cfg configs/unipd_claude.yaml ask "Entro quando posso rifiutare un voto?"
 
 # 4. esegui l'esperimento sul dataset (ripetizioni per misurare la variabilità)
-python -m ragtesi --cfg configs/unipd_claude.yaml run --dataset data/datasets/unipd.jsonl --repeats 3
+python -m ragtesi --cfg configs/unipd_claude.yaml run --dataset data/datasets/unipd_bozza.jsonl --repeats 3 --workers 4
 
 # 5. metriche automatiche, poi anche quelle manuali dopo aver compilato annotazione.csv
 python -m ragtesi --cfg configs/unipd_claude.yaml evaluate runs/<cartella> --dataset data/datasets/unipd.jsonl

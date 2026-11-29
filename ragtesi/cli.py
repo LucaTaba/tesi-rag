@@ -35,6 +35,7 @@ def main(argv=None):
     r = sub.add_parser("retrieve"); r.add_argument("question"); r.add_argument("-k", type=int, default=None)
     rn = sub.add_parser("run"); rn.add_argument("--dataset", required=True)
     rn.add_argument("--configs", default="baseline,evidence_check"); rn.add_argument("--repeats", type=int, default=1)
+    rn.add_argument("--workers", type=int, default=4, help="domande elaborate in parallelo")
     ev = sub.add_parser("evaluate"); ev.add_argument("run_dir"); ev.add_argument("--dataset", required=True)
     ev.add_argument("--annotations", default=None)
     args = ap.parse_args(argv)
@@ -69,7 +70,7 @@ def main(argv=None):
         retriever, llm = _setup(cfg)
         dataset = load_dataset(args.dataset)
         pipes = {n: make_pipeline(n, retriever, llm) for n in args.configs.split(",")}
-        out = run_experiment(pipes, dataset, cfg["run"]["output_dir"], args.repeats)
+        out = run_experiment(pipes, dataset, cfg["run"]["output_dir"], args.repeats, args.workers)
         sheet = export_annotation_sheet(dataset, out)
         print(f"\nRisultati in {out}\nFoglio di annotazione: {sheet}")
         return
