@@ -306,11 +306,11 @@ P2 = {
 if __name__ == "__main__":
     import sys
     outdir = sys.argv[1]
-    for P, fn in [(P1, "1_risposta_domanda.bpmn"), (P2, "2_esperimento.bpmn")]:
+    for P, fn in [(P1, "1_risposta_domanda.bpmn")]:
         open(f"{outdir}/{fn}", "w", encoding="utf-8").write(to_bpmn(P))
     c = canvas.Canvas(f"{outdir}/BPMN_prototipo_RAG.pdf")
     c.setTitle("BPMN - Prototipo RAG regolamenti UniPD")
-    for P, extra in [(P1, 580), (P2, 420)]:
+    for P, extra in [(P1, 580)]:
         scale = 1.0
         pw = 1780; ph = P["pool"]["y"] + sum(l["h"] for l in P["lanes"]) + 110
         c.setPageSize((pw, ph))
