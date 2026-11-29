@@ -77,6 +77,9 @@ def _split_window(text: str, max_chars: int, overlap: int) -> list[str]:
         if end >= len(text):
             break
         start = max(end - overlap, start + 1)
+        space = text.find(" ", start, end)  # la sovrapposizione inizia a inizio parola
+        if space != -1:
+            start = space + 1
     return [p for p in parts if p]
 
 
@@ -143,8 +146,8 @@ def ingest_dir(input_dir: str | Path, max_chars: int = 1500, overlap: int = 200)
     passages: list[Passage] = []
     for path in sorted(input_dir.rglob("*")):
         reader = READERS.get(path.suffix.lower())
-        if not reader or not path.is_file():
-            continue
+        if not reader or not path.is_file() or path.stem.upper() in ("FONTI", "README"):
+            continue  # FONTI.md / README.md descrivono il corpus, non ne fanno parte
         doc_id = _slug(path.stem) or "doc"
         title = path.stem.replace("_", " ").strip()
         passages.extend(split_document(doc_id, title, reader(path), max_chars, overlap))
