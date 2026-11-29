@@ -11,6 +11,8 @@ sui regolamenti dell'Università di Padova (esami e conseguimento del titolo):
 L'unica variabile sperimentale è la fase di controllo: corpus, chunking, recupero
 e prompt di generazione sono identici nelle due configurazioni.
 
+Per una spiegazione completa e non tecnica del progetto vedi [GUIDA_PROGETTO.md](GUIDA_PROGETTO.md).
+
 ## Struttura
 
 ```
