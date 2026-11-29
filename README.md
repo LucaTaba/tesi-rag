@@ -59,6 +59,12 @@ python -m ragtesi --cfg configs/unipd_claude.yaml evaluate runs/<cartella> --dat
 python -m ragtesi --cfg configs/unipd_claude.yaml evaluate runs/<cartella> --dataset data/datasets/unipd.jsonl --annotations runs/<cartella>/annotazione.csv
 ```
 
+## Recupero dell'articolo intero
+
+Con `retrieval.expand: article` (attivo in `configs/unipd_claude.yaml`) la ricerca avviene sui
+passaggi, ma al modello si passa l'articolo intero da cui provengono, una sola volta per articolo.
+Evita le astensioni dovute a passaggi troncati. Con `expand: none` si torna ai soli passaggi.
+
 ## Formato del dataset
 
 Una domanda per riga (`data/datasets/demo.jsonl` è un esempio):

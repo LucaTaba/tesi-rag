@@ -51,3 +51,12 @@ def test_end_to_end_experiment(tmp_path):
     assert m["n_risposte"] == len(dataset) and m["recupero"]["recall@k"] is not None
     sheet = export_annotation_sheet(dataset, out)
     assert sheet.exists() and len(sheet.read_text(encoding="utf-8").splitlines()) == 2 * len(dataset) + 1
+
+
+def test_article_expansion_returns_whole_articles():
+    passages, _ = _setup()
+    r = Retriever(passages, mode="bm25", top_k=2, expand="article")
+    res = r.retrieve("Entro quanti giorni posso rifiutare il voto?")
+    assert res[0].passage.id == "regolamentodemo#art4"
+    assert "lode" in res[0].passage.text  # testo dell'intero articolo
+    assert len({x.passage.id for x in res}) == len(res)

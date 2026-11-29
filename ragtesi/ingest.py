@@ -137,7 +137,7 @@ def split_document(doc_id: str, title: str, pages: list[tuple[int | None, str]],
                 pid = f"{doc_id}#{sec_key}_{n}#{j}"
                 n += 1
             passages.append(Passage(id=pid, doc_id=doc_id, title=title, section=heading,
-                                    page=page_at(offset), text=chunk))
+                                    page=page_at(offset), text=chunk, article_text=body))
     return passages
 
 

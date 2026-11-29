@@ -11,6 +11,7 @@ corpus:
 retrieval:
   mode: hybrid                    # bm25 | dense | hybrid
   top_k: 5
+  expand: none                    # none | article (passa al modello l'articolo intero)
   candidates: 30                  # candidati per ciascun recuperatore prima della fusione
   rrf_k: 60
   embedding_model: intfloat/multilingual-e5-base

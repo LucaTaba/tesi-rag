@@ -15,6 +15,7 @@ class Passage(BaseModel):
     section: Optional[str] = None # es. "Art. 5 - Appelli d'esame"
     page: Optional[int] = None
     text: str
+    article_text: Optional[str] = None  # testo dell'intero articolo da cui viene il passaggio
 
 
 class RetrievedPassage(BaseModel):

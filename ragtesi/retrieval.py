@@ -92,8 +92,12 @@ class DenseIndex:
 class Retriever:
     def __init__(self, passages: list[Passage], mode: str = "hybrid", top_k: int = 5,
                  candidates: int = 30, rrf_k: int = 60,
-                 embedding_model: str = "intfloat/multilingual-e5-base", index_dir: str | Path | None = None):
+                 embedding_model: str = "intfloat/multilingual-e5-base", index_dir: str | Path | None = None,
+                 expand: str = "none"):
         self.passages, self.mode, self.top_k = passages, mode, top_k
+        # expand="article": si cerca sui passaggi, ma al modello si passa l'articolo intero
+        # (un articolo compare una sola volta). Evita risposte mancate per passaggi troncati.
+        self.expand = expand
         self.candidates, self.rrf_k = candidates, rrf_k
         # Il titolo e l'articolo entrano nell'indice: aiutano molto sui regolamenti
         docs = [f"{p.title}. {p.section or ''}\n{p.text}" for p in passages]
@@ -114,7 +118,7 @@ class Retriever:
         return cls(passages, mode=r.get("mode", "hybrid"), top_k=r.get("top_k", 5),
                    candidates=r.get("candidates", 30), rrf_k=r.get("rrf_k", 60),
                    embedding_model=r.get("embedding_model", "intfloat/multilingual-e5-base"),
-                   index_dir=cfg["corpus"].get("index_dir"))
+                   index_dir=cfg["corpus"].get("index_dir"), expand=r.get("expand", "none"))
 
     def _rank(self, scores: np.ndarray) -> list[int]:
         order = np.argsort(-scores, kind="stable")[: self.candidates]
@@ -131,6 +135,20 @@ class Retriever:
         for ranking in rankings:
             for r, idx in enumerate(ranking):
                 fused[idx] = fused.get(idx, 0.0) + 1.0 / (self.rrf_k + r + 1)
-        best = sorted(fused.items(), key=lambda x: (-x[1], x[0]))[:k]
-        return [RetrievedPassage(passage=self.passages[i], score=round(s, 6), rank=r + 1, label=f"P{r + 1}")
-                for r, (i, s) in enumerate(best)]
+        ranked = sorted(fused.items(), key=lambda x: (-x[1], x[0]))
+        if self.expand != "article":
+            return [RetrievedPassage(passage=self.passages[i], score=round(sc, 6), rank=r + 1, label=f"P{r + 1}")
+                    for r, (i, sc) in enumerate(ranked[:k])]
+        out: list[RetrievedPassage] = []
+        seen: set[str] = set()
+        for i, sc in ranked:
+            p = self.passages[i]
+            art_id = p.id.rsplit("#", 1)[0]  # es. "regolamentocarrierestudenti#art27"
+            if art_id in seen:
+                continue
+            seen.add(art_id)
+            art = p.model_copy(update={"id": art_id, "text": p.article_text or p.text})
+            out.append(RetrievedPassage(passage=art, score=round(sc, 6), rank=len(out) + 1, label=f"P{len(out) + 1}"))
+            if len(out) == k:
+                break
+        return out
