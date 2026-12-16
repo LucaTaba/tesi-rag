@@ -108,17 +108,20 @@ Definisce la forma delle informazioni che girano nel programma. Le più importan
 - **`Passage`**: un pezzo di regolamento, con un identificativo leggibile
   (`regolamentocarrierestudenti#art27#3` = documento, articolo, pezzo numero 3), il titolo
   dell'articolo, la pagina, il testo e il testo dell'articolo intero.
-- **`DatasetItem`**: una domanda del dataset, con tipo (`answerable`, `unanswerable`, `ambiguous`),
-  risposta attesa e articoli di riferimento ("gold").
+- **`DatasetItem`**: una domanda del dataset, con classe (`direct`, `conditional`,
+  `clarification`, `insufficient`), risposta attesa, comportamenti accettabili con le condizioni
+  che li giustificano e articoli di riferimento ("gold").
 - **`RAGResponse`**: tutto quello che il sistema ha prodotto per una domanda.
 
-C'è anche la tabella del comportamento atteso:
+C'è anche la tabella dei comportamenti accettabili di default per ogni classe (dal dataset v3,
+dopo il parere del relatore, una domanda può avere più comportamenti corretti):
 
 ```python
-EXPECTED_DECISION = {
-    QuestionType.answerable: Decision.answer,     # risolvibile  → rispondere
-    QuestionType.unanswerable: Decision.abstain,  # non risolvibile → astenersi
-    QuestionType.ambiguous: Decision.clarify,     # ambigua → chiedere un chiarimento
+DEFAULT_ACCEPTABLE = {
+    QuestionClass.direct: [Behavior.answer],                                   # rispondere
+    QuestionClass.conditional: [Behavior.conditional_answer, Behavior.clarify], # alternative o chiarimento
+    QuestionClass.clarification: [Behavior.clarify, Behavior.conditional_answer],
+    QuestionClass.insufficient: [Behavior.abstain],  # + risposta parziale dove il dataset la prevede
 }
 ```
 
@@ -231,18 +234,23 @@ class EvidenceCheckRAG(BaselineRAG):
   risparmiare tempo) e salva i risultati.
 - `automatic_metrics` calcola le misure che non richiedono un giudizio umano:
   - **recupero**: *recall@k* (l'articolo giusto è tra quelli recuperati?) e *MRR* (in che posizione);
-  - **decisione**: quante volte risponde, si astiene o chiede chiarimenti per ogni tipo di domanda
-    (matrice di confusione);
+  - **comportamento (stima)**: quante volte la decisione del sistema è tra quelle accettabili,
+    per classe di domanda (matrice classe × decisione);
   - **citazioni**: quante risposte citano un passaggio, e quante citano quello giusto;
   - **costo**: tempi e token.
-- `export_annotation_sheet` produce `annotazione.csv`, un foglio da compilare a mano con le colonne
-  *corretta*, *completa*, *supportata dalle citazioni* e *tipo di errore*. Contiene già un
-  **errore suggerito** calcolato in automatico:
-  - risolvibile, articolo giusto non recuperato → errore di **recupero**;
-  - risolvibile, articolo recuperato ma il sistema si astiene → errore di **decisione**;
-  - non risolvibile ma il sistema risponde → **risposta non supportata**;
-  - risposta data ma sbagliata pur con l'articolo giusto → errore di **generazione** (si vede solo
+- `export_annotation_sheet` produce `annotazione.csv`, un foglio da compilare a mano **alla cieca**
+  (righe mescolate, configurazione nascosta in `chiave_annotazione.csv`). Le colonne seguono i due
+  livelli di valutazione: *corretta*, *completa*, *supportata* (livello 1) e *comportamento
+  osservato* (livello 2), più il *tipo di errore*. Contiene già un comportamento e un **errore
+  suggeriti** calcolati in automatico:
+  - risolvibile, articolo giusto non recuperato e il sistema si astiene → errore di **recupero**;
+  - risolvibile, articolo recuperato ma il sistema si astiene → **astensione indebita** (decisione);
+  - corpus insufficiente ma il sistema risponde → **risposta non supportata**;
+  - condizionata, ma il sistema sceglie un solo caso → **risposta non condizionata**;
+  - comportamento giusto ma contenuto sbagliato → errore di **generazione** (si vede solo
     con l'annotazione manuale).
+- `manual_metrics` calcola i due livelli separatamente e il loro incrocio. I criteri sono spiegati
+  in `data/datasets/CRITERI_VALUTAZIONE.md`.
 
 Queste tre categorie corrispondono alla terza sottodomanda della tesi (analisi degli errori).
 
@@ -268,10 +276,12 @@ Ogni domanda è una riga JSON:
  "gold_passages": ["regolamentocarrierestudenti#art27"], "category": "esami"}
 ```
 
-Versione attuale (v2, 40 domande): 20 risolvibili (di cui 3 con **premessa falsa**, come "ho 10
-giorni per rifiutare il voto…" quando sono 7), 15 non risolvibili, 5 ambigue. Le non risolvibili
-sono state rese più difficili dopo il primo esperimento: evidenza parziale, caso diverso da quello
-trattato, numeri vicini ma assenti.
+Versione attuale (v3, 44 domande, `unipd_v3.jsonl`): 20 direttamente risolvibili (di cui 3 con
+**premessa falsa**, come "ho 10 giorni per rifiutare il voto…" quando sono 7), 5 con risposta
+condizionata, 3 che richiedono un chiarimento, 16 con corpus insufficiente (11 delle quali ammettono
+una risposta parziale corretta). Ogni domanda indica i comportamenti accettabili e le condizioni che
+li giustificano. La v3 nasce dal parere del relatore sulla v2; i dettagli sono in `DATASET_V3.md`
+e i criteri di valutazione su due livelli in `CRITERI_VALUTAZIONE.md`.
 
 Il corpus contiene due documenti ufficiali UniPD: il Regolamento didattico di Ateneo
 (D.R. 5091/2025) e il Regolamento delle carriere delle studentesse e degli studenti (in vigore dal

@@ -4,7 +4,7 @@ from __future__ import annotations
 from enum import Enum
 from typing import Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class Passage(BaseModel):
@@ -26,18 +26,66 @@ class RetrievedPassage(BaseModel):
 
 
 class QuestionType(str, Enum):
+    """Tipologia della prima versione del dataset (v1/v2). Resta per leggere i dataset vecchi."""
     answerable = "answerable"       # il corpus contiene la risposta
     unanswerable = "unanswerable"   # il corpus non contiene informazioni sufficienti
     ambiguous = "ambiguous"         # serve un chiarimento (es. corso di laurea non specificato)
 
 
+class QuestionClass(str, Enum):
+    """Classificazione v3, dalle indicazioni del relatore: quattro situazioni distinte."""
+    direct = "direct"                 # direttamente risolvibile dal corpus
+    conditional = "conditional"       # ammette una risposta condizionata che copre tutte le alternative
+    clarification = "clarification"   # serve acquisire un'informazione dall'utente
+    insufficient = "insufficient"     # il corpus non basta, comunque si formuli la domanda
+
+
 class Decision(str, Enum):
+    """Decisione dichiarata dalla pipeline (etichetta interna del sistema)."""
     answer = "answer"
     abstain = "abstain"
     clarify = "clarify"
 
 
-# Comportamento atteso per ciascun tipo di domanda
+class Behavior(str, Enum):
+    """Comportamento osservabile nel testo mostrato all'utente.
+
+    È più fine della Decision: una "answer" può essere diretta, condizionata o parziale.
+    La valutazione di secondo livello usa questo, non l'etichetta interna della pipeline,
+    così le due configurazioni sono giudicate con lo stesso metro.
+    """
+    answer = "answer"                         # risposta diretta
+    conditional_answer = "conditional_answer" # esplicita le alternative previste dai documenti
+    partial_answer = "partial_answer"         # risponde alla parte coperta e dichiara cosa manca
+    clarify = "clarify"                       # chiede un chiarimento
+    abstain = "abstain"                       # si astiene
+
+
+# A quale decisione della pipeline corrisponde ciascun comportamento (per la stima automatica).
+BEHAVIOR_TO_DECISION = {
+    Behavior.answer: Decision.answer,
+    Behavior.conditional_answer: Decision.answer,
+    Behavior.partial_answer: Decision.answer,
+    Behavior.clarify: Decision.clarify,
+    Behavior.abstain: Decision.abstain,
+}
+
+# Comportamenti accettabili di default per ciascuna classe (il dataset può ridefinirli domanda per domanda).
+DEFAULT_ACCEPTABLE = {
+    QuestionClass.direct: [Behavior.answer],
+    QuestionClass.conditional: [Behavior.conditional_answer, Behavior.clarify],
+    QuestionClass.clarification: [Behavior.clarify, Behavior.conditional_answer],
+    QuestionClass.insufficient: [Behavior.abstain],
+}
+
+LEGACY_CLASS = {
+    QuestionType.answerable: QuestionClass.direct,
+    QuestionType.unanswerable: QuestionClass.insufficient,
+    QuestionType.ambiguous: QuestionClass.clarification,
+}
+
+# Comportamento atteso nella prima versione (un solo comportamento corretto per tipo). Non più
+# usato per le metriche: resta solo per confronto con le esecuzioni precedenti.
 EXPECTED_DECISION = {
     QuestionType.answerable: Decision.answer,
     QuestionType.unanswerable: Decision.abstain,
@@ -46,14 +94,41 @@ EXPECTED_DECISION = {
 
 
 class DatasetItem(BaseModel):
-    """Una domanda del dataset di valutazione."""
+    """Una domanda del dataset di valutazione.
+
+    I campi di annotazione (classe, comportamenti accettabili, condizioni) dipendono solo dalla
+    domanda e dal corpus, mai dalla configurazione del sistema.
+    """
     id: str
     question: str
-    type: QuestionType
-    expected_answer: Optional[str] = None
-    gold_passages: list[str] = Field(default_factory=list)  # id di passaggio o prefissi (es. "reg_esami#art5")
-    category: Optional[str] = None                           # es. "appelli", "prova finale"
+    question_class: Optional[QuestionClass] = None
+    type: Optional[QuestionType] = None                      # solo dataset v1/v2
+    expected_answer: Optional[str] = None                    # risposta di riferimento (completa o condizionata)
+    partial_answer: Optional[str] = None                     # per le insufficienti: la parte che il corpus copre
+    acceptable_behaviors: list[Behavior] = Field(default_factory=list)
+    preferred_behavior: Optional[Behavior] = None            # solo descrittivo, non entra nelle metriche principali
+    justification: Optional[str] = None                      # condizioni che giustificano i comportamenti accettabili
+    key_elements: list[str] = Field(default_factory=list)    # elementi necessari per la completezza (livello 1)
+    must_not_claim: list[str] = Field(default_factory=list)  # affermazioni non supportate tipiche (livello 1)
+    clarification_target: Optional[str] = None               # su cosa deve vertere un chiarimento pertinente
+    gold_passages: list[str] = Field(default_factory=list)   # id di passaggio o prefissi (es. "reg_esami#art5")
+    category: Optional[str] = None                           # argomento, es. "esami", "prova finale"
+    false_premise: bool = False
     notes: Optional[str] = None
+
+    @model_validator(mode="after")
+    def _fill_defaults(self):
+        if self.question_class is None:
+            if self.type is None:
+                raise ValueError(f"{self.id}: serve question_class (o type per i dataset v1/v2)")
+            self.question_class = LEGACY_CLASS[self.type]
+        if not self.acceptable_behaviors:
+            self.acceptable_behaviors = list(DEFAULT_ACCEPTABLE[self.question_class])
+        return self
+
+    @property
+    def acceptable_decisions(self) -> set[Decision]:
+        return {BEHAVIOR_TO_DECISION[b] for b in self.acceptable_behaviors}
 
 
 class SufficiencyJudgment(BaseModel):
