@@ -3,6 +3,7 @@
   ragtesi ingest                       # indicizza il corpus
   ragtesi ask "domanda" [--config evidence_check]
   ragtesi run --dataset data/datasets/demo.jsonl [--repeats 3]
+  ragtesi annotate runs/<cartella> --dataset data/datasets/demo.jsonl [--no-blind]
   ragtesi evaluate runs/<cartella> --dataset data/datasets/demo.jsonl [--annotations file.csv]
 """
 from __future__ import annotations
@@ -36,6 +37,11 @@ def main(argv=None):
     rn = sub.add_parser("run"); rn.add_argument("--dataset", required=True)
     rn.add_argument("--configs", default="baseline,evidence_check"); rn.add_argument("--repeats", type=int, default=1)
     rn.add_argument("--workers", type=int, default=4, help="domande elaborate in parallelo")
+    rn.add_argument("--no-blind", action="store_true",
+                    help="foglio di annotazione in chiaro (configurazione visibile, righe non mescolate)")
+    an = sub.add_parser("annotate", help="rigenera il foglio di annotazione di un'esecuzione")
+    an.add_argument("run_dir"); an.add_argument("--dataset", required=True)
+    an.add_argument("--no-blind", action="store_true")
     ev = sub.add_parser("evaluate"); ev.add_argument("run_dir"); ev.add_argument("--dataset", required=True)
     ev.add_argument("--annotations", default=None)
     args = ap.parse_args(argv)
@@ -71,15 +77,20 @@ def main(argv=None):
         dataset = load_dataset(args.dataset)
         pipes = {n: make_pipeline(n, retriever, llm) for n in args.configs.split(",")}
         out = run_experiment(pipes, dataset, cfg["run"]["output_dir"], args.repeats, args.workers)
-        sheet = export_annotation_sheet(dataset, out)
+        sheet = export_annotation_sheet(dataset, out, blind=not args.no_blind)
         print(f"\nRisultati in {out}\nFoglio di annotazione: {sheet}")
+        return
+
+    if args.cmd == "annotate":
+        sheet = export_annotation_sheet(load_dataset(args.dataset), args.run_dir, blind=not args.no_blind)
+        print(f"Foglio di annotazione: {sheet}")
         return
 
     if args.cmd == "evaluate":
         dataset = load_dataset(args.dataset)
         report = {name: automatic_metrics(dataset, resps) for name, resps in load_runs(args.run_dir).items()}
         if args.annotations:
-            for name, m in manual_metrics(args.annotations).items():
+            for name, m in manual_metrics(args.annotations, dataset).items():
                 report.setdefault(name, {})["manuale"] = m
         json.dump(report, sys.stdout, ensure_ascii=False, indent=2)
         print()
