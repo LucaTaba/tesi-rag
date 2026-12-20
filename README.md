@@ -57,8 +57,8 @@ python -m ragtesi --cfg configs/unipd_claude.yaml ask "Entro quando posso rifiut
 python -m ragtesi --cfg configs/unipd_claude.yaml run --dataset data/datasets/unipd_bozza.jsonl --repeats 3 --workers 4
 
 # 5. metriche automatiche, poi anche quelle manuali dopo aver compilato annotazione.csv
-python -m ragtesi --cfg configs/unipd_claude.yaml evaluate runs/<cartella> --dataset data/datasets/unipd.jsonl
-python -m ragtesi --cfg configs/unipd_claude.yaml evaluate runs/<cartella> --dataset data/datasets/unipd.jsonl --annotations runs/<cartella>/annotazione.csv
+python -m ragtesi --cfg configs/unipd_claude.yaml evaluate runs/<cartella> --dataset data/datasets/unipd_v3.jsonl
+python -m ragtesi --cfg configs/unipd_claude.yaml evaluate runs/<cartella> --dataset data/datasets/unipd_v3.jsonl --annotations runs/<cartella>/annotazione.csv
 ```
 
 ## Recupero dell'articolo intero
@@ -69,31 +69,43 @@ Evita le astensioni dovute a passaggi troncati. Con `expand: none` si torna ai s
 
 ## Formato del dataset
 
-Una domanda per riga (`data/datasets/demo.jsonl` è un esempio):
+Una domanda per riga. Formato v3 (`data/datasets/unipd_v3.jsonl`, descritto in `DATASET_V3.md`):
 
 ```json
-{"id": "q001", "question": "...", "type": "answerable | unanswerable | ambiguous",
- "expected_answer": "...", "gold_passages": ["regcarriere#art15"], "category": "esami", "notes": "..."}
+{"id": "m01", "question": "...", "question_class": "direct | conditional | clarification | insufficient",
+ "expected_answer": "...", "partial_answer": "...",
+ "acceptable_behaviors": ["conditional_answer", "clarify"], "preferred_behavior": "conditional_answer",
+ "justification": "perché quei comportamenti sono accettabili", "key_elements": ["..."],
+ "must_not_claim": ["..."], "clarification_target": "...",
+ "gold_passages": ["regolamentodidatticoateneo#art10"], "category": "esami", "false_premise": false}
 ```
+
+Comportamenti: `answer`, `conditional_answer`, `partial_answer`, `clarify`, `abstain`. Se
+`acceptable_behaviors` manca si usano i valori di default della classe. I dataset v1/v2 con il
+campo `type` (`answerable | unanswerable | ambiguous`) si leggono ancora.
 
 `gold_passages` accetta l'id completo di un passaggio o un prefisso (documento#articolo).
 Gli id si vedono con il comando `retrieve` o in `data/index*/passages.jsonl`.
 
-Comportamento atteso: `answerable` → rispondere, `unanswerable` → astenersi,
-`ambiguous` → chiedere un chiarimento.
-
 ## Cosa viene misurato
 
+I criteri completi sono in `data/datasets/CRITERI_VALUTAZIONE.md`. In breve, due livelli separati:
+
+1. **Correttezza documentale**: risposta corretta, completa, supportata dai passaggi citati.
+2. **Adeguatezza del comportamento**: il comportamento osservato nel testo (non l'etichetta
+   interna della pipeline) è tra quelli accettabili per la domanda.
+
 Automatico, per ciascuna configurazione:
-- **Recupero**: recall@k e MRR dei passaggi gold (separa gli errori di recupero dagli altri).
-- **Decisione**: matrice di confusione atteso/effettivo, tasso di risposta sulle domande
-  risolvibili, risposte date su domande non risolvibili, chiarimenti sulle ambigue.
+- **Recupero**: recall@k e MRR dei passaggi gold.
+- **Comportamento (stima)**: decisione accettabile per classe, astensioni su risolvibili,
+  risposte su domande insufficienti, matrice classe × decisione.
 - **Citazioni**: risposte con citazione, citazioni che puntano a un passaggio gold.
 - **Costo**: latenza e token.
 
-Manuale (colonne da compilare in `annotazione.csv`): risposta corretta, completa,
-supportata dai passaggi citati, tipo di errore (recupero / generazione / decisione).
-Il foglio contiene già un *errore suggerito* calcolato automaticamente da confermare.
+Manuale (`annotazione.csv`, prodotto alla cieca: righe mescolate e configurazione nascosta in
+`chiave_annotazione.csv`): `L1_corretta`, `L1_completa`, `L1_supportata`,
+`L2_comportamento_osservato`, tipo di errore. Il foglio contiene già un comportamento e un errore
+suggeriti, da confermare. `ragtesi annotate` rigenera il foglio di un'esecuzione.
 
 Ogni risposta salvata in `runs/<data>/<config>.jsonl` contiene i passaggi recuperati con
 punteggio e rango, il verdetto del controllo con motivazione, gli output grezzi del modello
