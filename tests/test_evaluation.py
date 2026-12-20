@@ -85,3 +85,12 @@ def test_blind_sheet_hides_config_and_metrics_rejoin(tmp_path):
     for config in ("baseline", "evidence_check"):
         assert m[config]["livello_2_adeguatezza_comportamento"]["adeguato_%"] == 100.0
         assert m[config]["esito_pienamente_corretto_%"] == 100.0
+
+
+def test_behavior_suggestion_avoids_false_partials():
+    # "non sono riportati" qui è il contenuto della risposta, non una lacuna delle fonti
+    assert suggest_behavior(_resp("No. Nel diploma non sono riportati il voto di laurea né i voti [P1].")) \
+        == Behavior.answer
+    assert suggest_behavior(_resp("Dopo otto anni; per i soli corsi non abilitanti dopo dieci [P1].")) \
+        == Behavior.conditional_answer
+    assert suggest_behavior(_resp("Dipende dal corso.", Decision.clarify, "evidence_check")) == Behavior.clarify

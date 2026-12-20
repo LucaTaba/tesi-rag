@@ -96,18 +96,29 @@ def gold_rank(resp: RAGResponse, gold: list[str]) -> int | None:
 
 _CLARIFY_RE = re.compile(r"\b(potresti|puoi|può|potrebbe)\s+(indicar|specificar|precisar|dir)|"
                          r"\bintendi\b|\bti riferisci\b|\bsi riferisce\b", re.I)
-_PARTIAL_RE = re.compile(r"non (è|sono|viene|vengono) (indicat|specificat|previst|disciplinat|riportat|stabilit)|"
-                         r"non (contengono|contiene|riportano|riporta|indicano|indica|specificano|specifica)\b|"
-                         r"non è possibile (stabilire|indicare|determinare)|non (ho trovato|si trova|si trovano)", re.I)
-_COND_RE = re.compile(r"\bdipende\b|\ba seconda\b|\bnel caso (in cui|di)\b|\bin caso di\b|"
+# Una risposta è "parziale" se dichiara che le fonti non coprono una parte della domanda: serve il
+# soggetto (passaggi, regolamento, documenti), altrimenti "nel diploma non sono riportati i voti"
+# verrebbe scambiato per una lacuna.
+_SOURCE = r"(i passaggi|il passaggio|i regolamenti|il regolamento|i documenti|le fonti)( forniti| fornite)?"
+_PARTIAL_RE = re.compile(
+    _SOURCE + r"( però| tuttavia)? non (indicano|indica|contengono|contiene|precisano|precisa|specificano|"
+    r"specifica|trattano|tratta|dicono|dice|prevedono|prevede|chiariscono|chiarisce|riportano|riporta)\b|"
+    r"non (è|sono) (indicat|specificat|precisat|riportat|disciplinat)\w* (nei|dai|nel|dal) "
+    r"(passagg|regolament|document)", re.I)
+_COND_RE = re.compile(r"\bdipende\b|\bper i soli\b|\ba seconda\b|\bin base al (tipo|corso)\b|\bnel caso (in cui|di)\b|"
                       r"\bse (invece|il tuo|la tua|sei|hai)\b", re.I)
 
 
 def suggest_behavior(resp: RAGResponse) -> Behavior:
-    """Stima del comportamento osservabile, solo dal testo (più la decisione 'abstain', che entrambe
-    le configurazioni possono produrre). Va confermata nel foglio di annotazione."""
+    """Stima del comportamento osservabile, da confermare nel foglio di annotazione.
+
+    Si basa sul testo; delle etichette della pipeline usa solo 'abstain' (che entrambe le
+    configurazioni producono) e 'clarify' (in B il testo è per costruzione la sola domanda di
+    chiarimento, e la baseline non usa mai questa etichetta, quindi non la avvantaggia)."""
     if resp.decision == Decision.abstain:
         return Behavior.abstain
+    if resp.decision == Decision.clarify:
+        return Behavior.clarify
     text = resp.answer.strip()
     if text.endswith("?") or (_CLARIFY_RE.search(text) and "?" in text):
         return Behavior.clarify
