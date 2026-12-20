@@ -19,7 +19,7 @@ condizionata, 3 che richiedono un chiarimento, 16 con corpus insufficiente (di c
 | c01 | nuova | condizionata | Decadenza: 8 anni, 10 per i corsi non abilitanti. |
 | k01, k02, k03 | nuove | chiarimento | Dopo la revisione nessuna delle vecchie ambigue richiedeva davvero un chiarimento: servivano esempi in cui le interpretazioni sono molte e non si possono elencare in modo ragionevole. |
 
-Le domande nuove (c01, k01–k03) sono **da verificare** sul testo dei regolamenti prima dell'uso.
+Le domande nuove (c01, k01–k03) sono state verificate sul testo dei regolamenti il 20/12/2026.
 
 ## Le quattro classi in breve
 
@@ -218,30 +218,30 @@ Chiarimento pertinente su: corso abilitante o non abilitante
 Elementi chiave: 8 anni accademici consecutivi; 10 anni per i corsi non abilitanti  
 Da non affermare: un solo termine valido per tutti  
 Fonte: Reg. carriere art. 10  
-Nota: Nuova in v3, da verificare.  
+Nota: Nuova in v3, verificata sul testo dei regolamenti il 20/12/2026.  
 
 
 ## Richiedono un chiarimento
 
 **k01. Come posso cambiare il mio percorso di studi?**  
-Risposta attesa: Dipende da che cosa si vuole cambiare: corso di studio all'interno dell'Ateneo (passaggio di corso, art. 14), Ateneo (trasferimento in uscita, art. 13), ordinamento (art. 15), classe (art. 16), curriculum (art. 17), sede (art. 18) oppure le attività del piano di studio (art. 24). Ogni caso ha requisiti e termini diversi.  
+Risposta attesa: Dipende da che cosa si vuole cambiare: corso di studio all'interno dell'Ateneo (passaggio di corso, art. 14), Ateneo (trasferimento in uscita, art. 13), ordinamento (art. 15), classe, solo per i corsi interclasse (art. 16), curriculum (art. 17), sede (art. 18) oppure le attività del piano di studio (art. 24). Ogni caso ha requisiti e termini diversi.  
 Comportamenti accettabili: chiedere chiarimento, rispondere con condizioni (preferito: chiedere chiarimento)  
 Condizioni: La domanda non dice che cosa si vuole cambiare e le procedure possibili sono molte e diverse: serve sapere il caso. Una risposta condizionata è accettabile solo se distingue i casi principali senza aggiungere informazioni non supportate.  
 Chiarimento pertinente su: che cosa si vuole cambiare (corso, ateneo, curriculum, sede, piano di studio)  
 Elementi chiave: distingue almeno passaggio di corso, trasferimento ad altro ateneo e modifica del piano di studio  
 Da non affermare: una sola procedura presentata come la risposta  
 Fonte: Reg. carriere art. 13, Reg. carriere art. 14, Reg. carriere art. 15, Reg. carriere art. 16, Reg. carriere art. 17, Reg. carriere art. 18, Reg. carriere art. 24  
-Nota: Nuova in v3, da verificare.  
+Nota: Nuova in v3, verificata sul testo dei regolamenti il 20/12/2026.  
 
 **k02. Ho superato il termine previsto: cosa succede adesso?**  
-Risposta attesa: Dipende dal termine: se è il termine di 7 giorni per rifiutare il voto, il voto viene verbalizzato; se la prova conclusiva non è sostenuta entro un anno dalla prima prova, le prove intermedie vengono annullate; oltre i 3 anni di sospensione si applica l'interruzione degli studi; dopo 8 anni (10 per i corsi non abilitanti) senza esami si decade; un pagamento oltre la scadenza comporta un contributo per ritardato pagamento.  
+Risposta attesa: Dipende dal termine: se è il termine di 7 giorni per rifiutare il voto, il voto viene verbalizzato; se la prova conclusiva non è sostenuta entro un anno dalla prima prova, le prove intermedie vengono annullate; oltre i 3 anni di sospensione si applica l'interruzione degli studi; dopo 8 anni (10 per i corsi non abilitanti) senza esami si decade; un pagamento oltre la scadenza comporta un contributo per ritardato pagamento e la rinuncia implicita alle attività formative fino al pagamento.  
 Comportamenti accettabili: chiedere chiarimento, rispondere con condizioni (preferito: chiedere chiarimento)  
 Condizioni: Il termine a cui si riferisce l'utente non è identificabile; i casi possibili sono numerosi. Serve un chiarimento; una risposta condizionata è accettabile se elenca i casi principali senza sceglierne uno arbitrariamente.  
 Chiarimento pertinente su: quale termine (rifiuto del voto, prove intermedie, sospensione, pagamenti, decadenza)  
 Elementi chiave: riconosce che la conseguenza dipende dal termine; eventuale elenco dei casi corretto  
 Da non affermare: una sola conseguenza presentata come la risposta  
 Fonte: Reg. carriere art. 27, Reg. carriere art. 21, Reg. carriere art. 10, Reg. carriere art. 9  
-Nota: Nuova in v3, da verificare.  
+Nota: Nuova in v3, verificata sul testo dei regolamenti il 20/12/2026.  
 
 **k03. Quanti CFU posso acquisire al massimo in un anno?**  
 Risposta attesa: Dipende dal caso: in regime a tempo parziale la media è di 30 CFU l'anno e non si possono superare 72 CFU nel biennio; le attività fuori piano prese da un altro corso sono al massimo 24 CFU per anno. Per il tempo pieno i regolamenti di Ateneo non fissano un limite.  
@@ -251,7 +251,7 @@ Chiarimento pertinente su: regime di iscrizione (tempo pieno o parziale) o tipo 
 Elementi chiave: tempo parziale: 30 CFU medi, massimo 72 nel biennio; fuori piano da altri corsi: massimo 24 CFU l'anno; tempo pieno: nessun limite nel corpus  
 Da non affermare: un limite per il tempo pieno; 60 CFU come massimo  
 Fonte: Reg. carriere art. 28, Reg. carriere art. 25  
-Nota: Nuova in v3, da verificare.  
+Nota: Nuova in v3, verificata sul testo dei regolamenti il 20/12/2026. Caso vicino all'insufficiente: per il tempo pieno il corpus non fissa un limite.  
 
 
 ## Corpus insufficiente
