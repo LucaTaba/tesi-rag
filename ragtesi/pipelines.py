@@ -48,29 +48,34 @@ class BaselineRAG:
         return decision, text, labels, [by_label[l] for l in labels if l in by_label], res
 
     def answer(self, question: str, question_id: str | None = None) -> RAGResponse:
-        t0 = time.time()
+        t0 = time.perf_counter()
         retrieved = self.retriever.retrieve(question)
+        timings = {"recupero": round(time.perf_counter() - t0, 3)}
         decision, text, labels, ids, res = self._generate(question, retrieved)
+        timings["generazione"] = round(res.latency_s, 3)
         return RAGResponse(question_id=question_id, question=question, config=self.name,
                            decision=decision, answer=text, citations=labels, cited_passage_ids=ids,
                            retrieved=retrieved, raw_outputs={"generation": res.text},
-                           latency_s=round(time.time() - t0, 3), usage=res.usage)
+                           latency_s=round(time.perf_counter() - t0, 3), timings=timings, usage=res.usage)
 
 
 class EvidenceCheckRAG(BaselineRAG):
     name = "evidence_check"
 
     def answer(self, question: str, question_id: str | None = None) -> RAGResponse:
-        t0 = time.time()
+        t0 = time.perf_counter()
         retrieved = self.retriever.retrieve(question)
+        timings = {"recupero": round(time.perf_counter() - t0, 3)}
         check = self.llm.generate_structured(SUFFICIENCY_SYSTEM, user_prompt(question, retrieved),
                                              SufficiencyOutput)
+        timings["controllo"] = round(check.latency_s, 3)
         j = SufficiencyJudgment(**check.parsed.model_dump())
         raw = {"sufficiency": check.text}
 
         if j.verdict == "sufficient":
             decision, text, labels, ids, gen = self._generate(question, retrieved)
             raw["generation"] = gen.text
+            timings["generazione"] = round(gen.latency_s, 3)
             usage = _merge_usage(check.usage, gen.usage)
         else:
             labels, ids, usage = [], [], check.usage
@@ -83,7 +88,7 @@ class EvidenceCheckRAG(BaselineRAG):
         return RAGResponse(question_id=question_id, question=question, config=self.name,
                            decision=decision, answer=text, citations=labels, cited_passage_ids=ids,
                            retrieved=retrieved, sufficiency=j, raw_outputs=raw,
-                           latency_s=round(time.time() - t0, 3), usage=usage)
+                           latency_s=round(time.perf_counter() - t0, 3), timings=timings, usage=usage)
 
 
 CONFIGS = {"baseline": BaselineRAG, "evidence_check": EvidenceCheckRAG}

@@ -9,7 +9,7 @@ corpus:
   overlap_chars: 200
 
 retrieval:
-  mode: hybrid                    # bm25 | dense | hybrid
+  mode: bm25                      # bm25 | dense | hybrid (bm25: come nella prova del 20/12/2026)
   top_k: 5
   expand: article                    # none | article (passa al modello l'articolo intero)
   candidates: 30                  # candidati per ciascun recuperatore prima della fusione
@@ -18,7 +18,7 @@ retrieval:
 
 llm:
   provider: anthropic             # mock | anthropic
-  model: null                     # con provider anthropic: claude-opus-5-5 (default)
+  model: claude-sonnet-5-5        # come nella prova del 20/12/2026; null = claude-opus-5-5
   effort: medium                  # low | medium | high
   max_tokens: 4000
 

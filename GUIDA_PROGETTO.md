@@ -199,7 +199,7 @@ legge senza ambiguità e si può analizzare per ogni domanda.
 ### `llm.py`: il collegamento a Claude
 
 - **`AnthropicLLM`** chiama Claude attraverso la libreria ufficiale `anthropic`. Il modello è
-  **Claude Opus 5.5** con sforzo di ragionamento `medium`. La chiave API viene letta dalla
+  **Claude Sonnet 5.5** (indicato in `configs/unipd_claude.yaml`) con sforzo di ragionamento `medium`. La chiave API viene letta dalla
   variabile d'ambiente `ANTHROPIC_API_KEY` e non è mai scritta nel codice.
 - **`MockLLM`** è un modello finto e gratuito che serve solo ai test automatici, per verificare
   che il programma funzioni senza spendere nulla.
@@ -230,8 +230,8 @@ class EvidenceCheckRAG(BaselineRAG):
 
 ### `evaluate.py`: l'esperimento e le metriche
 
-- `run_experiment` fa girare entrambe le configurazioni su tutte le domande (4 in parallelo per
-  risparmiare tempo) e salva i risultati.
+- `run_experiment` fa girare entrambe le configurazioni su tutte le domande, alternandole, e salva
+  ogni risposta appena arriva, con i tempi. Si può ripetere ogni domanda più volte (`--repeats`).
 - `automatic_metrics` calcola le misure che non richiedono un giudizio umano:
   - **recupero**: *recall@k* (l'articolo giusto è tra quelli recuperati?) e *MRR* (in che posizione);
   - **comportamento (stima)**: quante volte la decisione del sistema è tra quelle accettabili,
@@ -276,7 +276,8 @@ Ogni domanda è una riga JSON:
  "gold_passages": ["regolamentocarrierestudenti#art27"], "category": "esami"}
 ```
 
-Versione attuale (v3, 44 domande, `unipd_v3.jsonl`): 20 direttamente risolvibili (di cui 3 con
+Versione attuale: v4, 90 domande divise tra sviluppo (48) e valutazione finale (42), descritta in
+`DATASET_V4.md`. Contiene senza modifiche la v3 (44 domande, `unipd_v3.jsonl`): 20 direttamente risolvibili (di cui 3 con
 **premessa falsa**, come "ho 10 giorni per rifiutare il voto…" quando sono 7), 5 con risposta
 condizionata, 3 che richiedono un chiarimento, 16 con corpus insufficiente (11 delle quali ammettono
 una risposta parziale corretta). Ogni domanda indica i comportamenti accettabili e le condizioni che

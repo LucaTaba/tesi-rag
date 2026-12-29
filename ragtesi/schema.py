@@ -93,6 +93,12 @@ EXPECTED_DECISION = {
 }
 
 
+class Evidence(BaseModel):
+    """Citazione testuale del regolamento che giustifica la risposta attesa."""
+    passage: str                  # id dell'articolo, es. "regolamentocarrierestudenti#art27"
+    quote: str
+
+
 class DatasetItem(BaseModel):
     """Una domanda del dataset di valutazione.
 
@@ -114,6 +120,8 @@ class DatasetItem(BaseModel):
     gold_passages: list[str] = Field(default_factory=list)   # id di passaggio o prefissi (es. "reg_esami#art5")
     category: Optional[str] = None                           # argomento, es. "esami", "prova finale"
     false_premise: bool = False
+    pair: Optional[str] = None                               # premesse false: id della domanda gemella senza premessa falsa
+    evidence: list[Evidence] = Field(default_factory=list)   # citazioni testuali (domande nuove della v4)
     notes: Optional[str] = None
 
     @model_validator(mode="after")
@@ -151,5 +159,8 @@ class RAGResponse(BaseModel):
     retrieved: list[RetrievedPassage] = Field(default_factory=list)
     sufficiency: Optional[SufficiencyJudgment] = None
     raw_outputs: dict[str, str] = Field(default_factory=dict)
-    latency_s: float = 0.0
+    latency_s: float = 0.0                                    # tempo totale, dalla domanda alla risposta
+    timings: dict[str, float] = Field(default_factory=dict)   # secondi per fase: recupero, controllo, generazione
+    repeat: int = 0                                           # numero della ripetizione, da 0
+    started_at: Optional[str] = None                          # data e ora di invio (UTC)
     usage: dict[str, int] = Field(default_factory=dict)

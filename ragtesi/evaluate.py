@@ -24,7 +24,7 @@ import json
 import random
 import re
 from collections import Counter, defaultdict
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from .schema import (BEHAVIOR_TO_DECISION, Behavior, DatasetItem, Decision, QuestionClass,
@@ -39,34 +39,93 @@ def load_dataset(path: str | Path) -> list[DatasetItem]:
 
 
 def _answer_one(pipe, name, item, rep) -> dict:
+    started = datetime.now(timezone.utc).isoformat(timespec="seconds")
     try:
         r = pipe.answer(item.question, question_id=item.id)
         rec = json.loads(r.model_dump_json())
     except Exception as e:  # un errore su una domanda non deve fermare l'esperimento
         rec = {"question_id": item.id, "question": item.question, "config": name, "error": repr(e)}
-    rec["repeat"] = rep
-    print(f"[{name}] {item.id} (rip. {rep}) -> {rec.get('decision', 'ERRORE')}", flush=True)
+    rec["repeat"], rec["started_at"] = rep, started
+    print(f"[{name}] {item.id} (rip. {rep + 1}) -> {rec.get('decision', 'ERRORE')} "
+          f"{rec.get('latency_s', '')}", flush=True)
     return rec
 
 
-def run_experiment(pipelines: dict, dataset: list[DatasetItem], output_dir: str | Path,
-                   repeats: int = 1, workers: int = 1) -> Path:
-    """Esegue ogni configurazione su tutto il dataset.
+def _read_rows(path: Path) -> list[dict]:
+    """Righe di un file di risultati; ignora una riga troncata da un'interruzione."""
+    rows = []
+    if path.exists():
+        for line in open(path, encoding="utf-8"):
+            try:
+                rows.append(json.loads(line))
+            except json.JSONDecodeError:
+                continue
+    return rows
 
-    Con workers > 1 le domande vengono inviate in parallelo (le chiamate al modello
-    sono indipendenti); l'ordine nel file di output resta quello del dataset.
+
+def _write_rows(path: Path, rows: list[dict]) -> None:
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+    tmp.replace(path)
+
+
+# Se uno di questi dati cambia, le nuove risposte non sono confrontabili con quelle già salvate.
+_SAME_ON_RESUME = ("dataset_sha256", "indice_sha256", "prompt_sha256", "modello", "recupero_effettivo",
+                   "cfg", "configurazioni")
+
+
+def run_experiment(pipelines: dict, dataset: list[DatasetItem], output_dir: str | Path,
+                   repeats: int = 1, workers: int = 1, info: dict | None = None,
+                   resume: str | Path | None = None) -> Path:
+    """Esegue ogni configurazione su tutto il dataset, `repeats` volte.
+
+    - Le due configurazioni si alternano domanda per domanda (e si alterna chi parte per prima):
+      un rallentamento del servizio pesa così su entrambe e non su una sola.
+    - Ogni risposta è salvata appena arriva. Con `resume` si completa una cartella esistente:
+      si inviano solo le risposte mancanti o finite in errore.
+    - Con workers > 1 le domande partono in parallelo: più veloce, ma i tempi sono meno puliti.
     """
     from concurrent.futures import ThreadPoolExecutor
+    from threading import Lock
 
-    out = Path(output_dir) / datetime.now().strftime("%Y%m%d-%H%M%S")
-    out.mkdir(parents=True, exist_ok=True)
-    jobs = [(rep, item) for rep in range(repeats) for item in dataset]
-    for name, pipe in pipelines.items():
-        with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
-            records = list(ex.map(lambda j: _answer_one(pipe, name, j[1], j[0]), jobs))
-        with open(out / f"{name}.jsonl", "w", encoding="utf-8") as f:
-            for rec in records:
-                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    info = {**(info or {}), "ripetizioni": repeats, "workers": workers, "configurazioni": list(pipelines)}
+    if resume:
+        out = Path(resume)
+        old = json.loads((out / "run_info.json").read_text(encoding="utf-8"))
+        changed = [k for k in _SAME_ON_RESUME if old.get(k) != info.get(k)]
+        if changed:
+            raise ValueError(f"Non posso completare {out}: rispetto all'esecuzione iniziale sono cambiati "
+                             f"{', '.join(changed)}. Avvia una nuova esecuzione.")
+        info = {**old, "ripetizioni": max(repeats, old["ripetizioni"]),
+                "riprese": old.get("riprese", []) + [{"data": info.get("data"), "workers": workers}]}
+        repeats = info["ripetizioni"]
+    else:
+        out = Path(output_dir) / datetime.now().strftime("%Y%m%d-%H%M%S")
+        out.mkdir(parents=True)
+    (out / "run_info.json").write_text(json.dumps(info, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    paths = {name: out / f"{name}.jsonl" for name in pipelines}
+    done = {name: {(r["repeat"], r["question_id"]): r for r in _read_rows(p) if "error" not in r}
+            for name, p in paths.items()}
+    for name, p in paths.items():
+        _write_rows(p, list(done[name].values()))
+    names = list(pipelines)
+    jobs = [(name, rep, item) for rep in range(repeats) for i, item in enumerate(dataset)
+            for name in (names if (rep + i) % 2 == 0 else names[::-1])
+            if (rep, item.id) not in done[name]]
+    lock = Lock()
+
+    def work(job):
+        name, rep, item = job
+        rec = _answer_one(pipelines[name], name, item, rep)
+        with lock, open(paths[name], "a", encoding="utf-8") as f:
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
+        list(ex.map(work, jobs))
+    order = {item.id: i for i, item in enumerate(dataset)}
+    for p in paths.values():  # ordine stabile: ripetizione, poi ordine del dataset
+        _write_rows(p, sorted(_read_rows(p), key=lambda r: (r["repeat"], order[r["question_id"]])))
     return out
 
 
@@ -74,8 +133,7 @@ def load_runs(run_dir: str | Path) -> dict[str, list[RAGResponse]]:
     runs = {}
     for p in sorted(Path(run_dir).glob("*.jsonl")):
         rows = [json.loads(l) for l in open(p, encoding="utf-8") if l.strip()]
-        runs[p.stem] = [RAGResponse(**{k: v for k, v in r.items() if k != "repeat"})
-                        for r in rows if "error" not in r]
+        runs[p.stem] = [RAGResponse(**r) for r in rows if "error" not in r]
     return runs
 
 
