@@ -54,12 +54,31 @@ python -m ragtesi --cfg configs/unipd_claude.yaml retrieve "Entro quando posso r
 python -m ragtesi --cfg configs/unipd_claude.yaml ask "Entro quando posso rifiutare un voto?"
 
 # 4. esegui l'esperimento sul dataset (ripetizioni per misurare la variabilità)
-python -m ragtesi --cfg configs/unipd_claude.yaml run --dataset data/datasets/unipd_bozza.jsonl --repeats 3 --workers 4
+python -m ragtesi --cfg configs/unipd_claude.yaml run --dataset data/datasets/unipd_v4_sviluppo.jsonl --repeats 3
 
 # 5. metriche automatiche, poi anche quelle manuali dopo aver compilato annotazione.csv
 python -m ragtesi --cfg configs/unipd_claude.yaml evaluate runs/<cartella> --dataset data/datasets/unipd_v3.jsonl
 python -m ragtesi --cfg configs/unipd_claude.yaml evaluate runs/<cartella> --dataset data/datasets/unipd_v3.jsonl --annotations runs/<cartella>/annotazione.csv
 ```
+
+Negli ultimi due comandi il dataset deve essere lo stesso usato per l'esecuzione.
+
+## Ripetere le prove
+
+- Il dataset v4 è diviso in due file (vedi `data/datasets/DATASET_V4.md`): `unipd_v4_sviluppo.jsonl` per provare
+  e correggere il prototipo, `unipd_v4_finale.jsonl` **solo** per la valutazione finale.
+- `--repeats 3` ripete ogni domanda tre volte per configurazione. A e B si alternano domanda per domanda, così un
+  rallentamento del servizio non pesa su una sola delle due.
+- Di ogni risposta si salvano il tempo totale (`latency_s`), quello di ogni fase (`timings`: recupero, controllo,
+  generazione) e l'ora di invio. Il tempo comprende gli eventuali nuovi tentativi automatici della libreria: per questo
+  conviene riportare la mediana. Per tempi puliti lasciare `--workers 1` (il valore predefinito).
+- `run_info.json`, nella cartella dell'esecuzione, registra modello, impostazioni, recupero usato davvero, versione del
+  codice e impronte di dataset, indice e prompt.
+- Le risposte si salvano appena arrivano. Se la prova si interrompe o alcune risposte vanno in errore, ripetere lo stesso
+  comando con `--resume runs/<cartella>`: invia solo quelle mancanti, e si rifiuta se le condizioni sono cambiate.
+- `evaluate` riporta anche la variabilità tra ripetizioni, le domande con decisione non stabile, i tempi e il
+  confronto tra le coppie con e senza premessa falsa. Sono stime automatiche: non dicono se la premessa è stata
+  davvero corretta, cosa che si giudica nel foglio di annotazione.
 
 ## Recupero dell'articolo intero
 
@@ -79,6 +98,8 @@ Una domanda per riga. Formato v3 (`data/datasets/unipd_v3.jsonl`, descritto in `
  "must_not_claim": ["..."], "clarification_target": "...",
  "gold_passages": ["regolamentodidatticoateneo#art10"], "category": "esami", "false_premise": false}
 ```
+
+La v4 aggiunge `pair` (per le premesse false, l'id della domanda gemella) ed `evidence` (le frasi del regolamento).
 
 Comportamenti: `answer`, `conditional_answer`, `partial_answer`, `clarify`, `abstain`. Se
 `acceptable_behaviors` manca si usano i valori di default della classe. I dataset v1/v2 con il
