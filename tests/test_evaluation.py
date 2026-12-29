@@ -54,11 +54,21 @@ def test_conditional_answer_and_clarification_are_both_correct_for_m01():
     assert behavior_error(m01, Behavior.abstain) == "astensione indebita"
 
 
-def test_unsupported_answer_on_insufficient_question():
+def test_undue_and_unsupported_answers_are_distinct():
     item = DatasetItem(id="x", question="Quanto costa?", question_class="insufficient")
     row = {"comportamento_suggerito": "answer", "L1_supportata (0/1/NA)": "1"}
     o = annotation_outcome(row, item)
-    assert o["unsupported"] and not o["l2_ok"]
+    assert o["undue"] and not o["unsupported"] and not o["l2_ok"]
+    assert o["error"] == "risposta indebita"
+    # una risposta non supportata può esserci anche su una domanda risolvibile
+    direct = DatasetItem(id="y", question="Voto minimo?", question_class="direct")
+    o = annotation_outcome({"comportamento_suggerito": "answer", "L1_supportata (0/1/NA)": "0"}, direct)
+    assert o["unsupported"] and not o["undue"] and o["l2_ok"]
+
+
+def test_partial_answer_on_solvable_question_is_incomplete():
+    direct = DatasetItem(id="y", question="Voto minimo?", question_class="direct")
+    assert behavior_error(direct, Behavior.partial_answer) == "risposta incompleta"
 
 
 def test_blind_sheet_hides_config_and_metrics_rejoin(tmp_path):

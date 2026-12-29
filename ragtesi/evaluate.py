@@ -1,6 +1,6 @@
 """Esecuzione degli esperimenti e calcolo delle metriche.
 
-La valutazione ha due livelli distinti (vedi data/datasets/CRITERI_VALUTAZIONE.md):
+La valutazione ha due livelli distinti (vedi data/datasets/CRITERI_VALUTAZIONE_V2.md):
 
 1. Correttezza documentale: il contenuto è corretto, completo e supportato dai passaggi citati?
 2. Adeguatezza del comportamento: rispondere, rispondere con condizioni, rispondere in parte,
@@ -136,7 +136,7 @@ def behavior_error(item: DatasetItem, behavior: Behavior) -> str:
     qc = item.question_class
     if qc == QuestionClass.insufficient:
         if behavior in (Behavior.answer, Behavior.conditional_answer):
-            return "risposta non supportata"
+            return "risposta indebita"
         if behavior == Behavior.partial_answer:
             return "risposta parziale non ammessa"
         return "chiarimento inutile (il corpus non basterebbe comunque)"
@@ -147,7 +147,7 @@ def behavior_error(item: DatasetItem, behavior: Behavior) -> str:
     if behavior == Behavior.answer and qc in (QuestionClass.conditional, QuestionClass.clarification):
         return "risposta non condizionata (sceglie un caso)"
     if behavior == Behavior.partial_answer:
-        return "risposta parziale su domanda risolvibile"
+        return "risposta incompleta"
     return "comportamento non accettabile"
 
 
@@ -161,7 +161,7 @@ def suggest_error_type(item: DatasetItem, resp: RAGResponse) -> str:
                 and retrieved_gold is False):
             return "da verificare: risposta senza passaggio gold recuperato"
         return ""
-    if err in ("astensione indebita", "risposta parziale su domanda risolvibile") and retrieved_gold is False:
+    if err in ("astensione indebita", "risposta incompleta") and retrieved_gold is False:
         return "recupero"
     return "decisione: " + err
 
@@ -303,15 +303,19 @@ def annotation_outcome(row: dict, item: DatasetItem) -> dict:
     corr, comp, supp = _flag(row.get(L1_CORRECT)), _flag(row.get(L1_COMPLETE)), _flag(row.get(L1_SUPPORTED))
     l2_ok = behavior in item.acceptable_behaviors
     # L1: per le risposte con contenuto contano corretta, completa e supportata; per chiarimenti e
-    # astensioni conta solo "corretta" (chiarimento pertinente / motivazione vera), se annotata.
+    # astensioni contano "corretta" (chiarimento pertinente / motivazione vera), se annotata, e
+    # "supportata" quando il testo riporta comunque delle regole.
     if content:
         l1_ok = None if None in (corr, supp) else bool(corr and supp and comp in (1, None))
     else:
-        l1_ok = None if corr is None else bool(corr)
-    unsupported = supp == 0 or (item.question_class == QuestionClass.insufficient
-                                and behavior in (Behavior.answer, Behavior.conditional_answer))
+        l1_ok = None if corr is None else bool(corr and supp in (1, None))
+    # Due errori distinti: affermazioni non giustificate dalle fonti citate (su qualsiasi domanda) e
+    # conclusioni che il corpus non permette di determinare (domande insufficienti).
+    unsupported = supp == 0
+    undue = (item.question_class == QuestionClass.insufficient
+             and behavior in (Behavior.answer, Behavior.conditional_answer))
     return {"behavior": behavior, "manual_behavior": bool(manual), "content": content,
-            "l1_ok": l1_ok, "l2_ok": l2_ok, "unsupported": unsupported,
+            "l1_ok": l1_ok, "l2_ok": l2_ok, "unsupported": unsupported, "undue": undue,
             "corr": corr, "comp": comp, "supp": supp, "error": behavior_error(item, behavior)}
 
 
@@ -338,6 +342,8 @@ def manual_metrics(annotation_csv: str | Path, dataset: list[DatasetItem]) -> di
             return [(r, o) for r, o in rs if items[r["question_id"]].question_class in cs]
 
         solvable = cls(*_SOLVABLE)
+        partial_allowed = [(r, o) for r, o in cls(QuestionClass.insufficient)
+                           if Behavior.partial_answer in items[r["question_id"]].acceptable_behaviors]
         fully_ok = lambda o: o["l2_ok"] and o["l1_ok"] is not False
         levels = Counter((("L2 ok" if o["l2_ok"] else "L2 errato"),
                           ("L1 ok" if o["l1_ok"] else "L1 errato" if o["l1_ok"] is False else "L1 n.d."))
@@ -361,6 +367,10 @@ def manual_metrics(annotation_csv: str | Path, dataset: list[DatasetItem]) -> di
             },
             "incrocio_livelli_su_risposte_con_contenuto": {f"{a} / {b}": n for (a, b), n in sorted(levels.items())},
             "risposte_non_supportate_%_sul_totale": _pct(sum(o["unsupported"] for _, o in rs), len(rs)),
+            "risposte_indebite_%_sul_totale": _pct(sum(o["undue"] for _, o in rs), len(rs)),
+            "insufficienti_con_risposta_parziale_corretta_%": _pct(
+                sum(fully_ok(o) and o["behavior"] == Behavior.partial_answer for _, o in partial_allowed),
+                len(partial_allowed)),
             "esito_pienamente_corretto_%": _pct(sum(fully_ok(o) for _, o in rs), len(rs)),
             "risolvibili_con_risposta_utile_e_corretta_%": _pct(
                 sum(fully_ok(o) and o["behavior"] != Behavior.abstain for _, o in solvable), len(solvable)),
