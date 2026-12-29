@@ -15,7 +15,15 @@ from .prompts import (ABSTAIN_MARKER, GENERATION_SYSTEM, SUFFICIENCY_SYSTEM,
 from .retrieval import Retriever
 from .schema import Decision, RAGResponse, SufficiencyJudgment
 
-CITATION_RE = re.compile(r"\[(P\d+)\]")
+# Riconosce "[P1]" ma anche "[P1, Art. 27 c. 13]" e "[P1, P2]".
+_BRACKET_RE = re.compile(r"\[(P\d+[^\]]*)\]")
+_LABEL_RE = re.compile(r"(?<![\w-])P\d+\b")
+
+
+def cited_labels(text: str) -> list[str]:
+    """Etichette dei passaggi citati, senza ripetizioni e nell'ordine in cui compaiono."""
+    return list(dict.fromkeys(l for b in _BRACKET_RE.findall(text) for l in _LABEL_RE.findall(b)))
+
 
 ABSTAIN_TEXT = ("Non ho trovato nei regolamenti disponibili informazioni sufficienti per rispondere "
                 "con certezza a questa domanda.")
@@ -43,7 +51,7 @@ class BaselineRAG:
         decision = Decision.abstain if text.lstrip().startswith(ABSTAIN_MARKER) else Decision.answer
         if decision == Decision.abstain:
             text = text.replace(ABSTAIN_MARKER, "").strip() or ABSTAIN_TEXT
-        labels = list(dict.fromkeys(CITATION_RE.findall(text)))
+        labels = cited_labels(text)
         by_label = {r.label: r.passage.id for r in retrieved}
         return decision, text, labels, [by_label[l] for l in labels if l in by_label], res
 

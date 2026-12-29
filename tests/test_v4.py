@@ -7,9 +7,10 @@ from pathlib import Path
 import pytest
 
 from ragtesi.cli import main
-from ragtesi.evaluate import load_dataset, load_runs, run_experiment
+from ragtesi.evaluate import automatic_metrics, load_dataset, load_runs, run_experiment
+from ragtesi.pipelines import cited_labels
 from ragtesi.repeats import category, repetition_metrics
-from ragtesi.schema import Behavior, DatasetItem, Decision, QuestionClass, RAGResponse
+from ragtesi.schema import Behavior, DatasetItem, Decision, Passage, QuestionClass, RAGResponse, RetrievedPassage
 
 ROOT = Path(__file__).resolve().parents[1]
 DEV = load_dataset(ROOT / "data/datasets/unipd_v4_sviluppo.jsonl")
@@ -137,3 +138,16 @@ def test_run_and_evaluate_from_command_line(tmp_path, monkeypatch, capsys):
     main(base + ["evaluate", str(out), "--dataset", "data/datasets/demo.jsonl"])
     rep = json.loads(capsys.readouterr().out)
     assert rep["baseline"]["n_risposte"] == 3 * n and rep["baseline"]["ripetizioni"]["numero"] == 3
+
+
+def test_citations_with_article_reference_are_recognised():
+    assert cited_labels("Sì [P1, Art. 27 c. 13]. No [P2] [P1, P3]. [NON_RISPONDO]") == ["P1", "P2", "P3"]
+    assert cited_labels("Vedi [P4, classe L-P01].") == ["P4"]
+
+
+def test_retrieval_reports_any_and_all_reference_articles():
+    ps = [RetrievedPassage(passage=Passage(id="d#art1", doc_id="d", title="d", text="x"), score=1, rank=1)]
+    r = RAGResponse(question_id="q", question="q", config="A", decision=Decision.answer, answer="Sì.", retrieved=ps)
+    m = automatic_metrics([DatasetItem(id="q", question="q", question_class="direct",
+                                       gold_passages=["d#art1", "d#art2"])], [r])["recupero"]
+    assert m["recall@k"] == 100.0 and m["recall@k_tutti_gli_articoli"] == 0.0

@@ -152,6 +152,10 @@ def gold_rank(resp: RAGResponse, gold: list[str]) -> int | None:
     return None
 
 
+def all_gold_retrieved(resp: RAGResponse, gold: list[str]) -> bool:
+    return all(any(_matches_gold(r.passage.id, [g]) for r in resp.retrieved) for g in gold)
+
+
 _CLARIFY_RE = re.compile(r"\b(potresti|puoi|può|potrebbe)\s+(indicar|specificar|precisar|dir)|"
                          r"\bintendi\b|\bti riferisci\b|\bsi riferisce\b", re.I)
 # Una risposta è "parziale" se dichiara che le fonti non coprono una parte della domanda: serve il
@@ -256,7 +260,9 @@ def automatic_metrics(dataset: list[DatasetItem], responses: list[RAGResponse]) 
     return {
         "n_risposte": len(resp),
         "recupero": {
-            "recall@k": _pct(sum(x is not None for x in ranks), len(ranks)),
+            "recall@k": _pct(sum(x is not None for x in ranks), len(ranks)),  # almeno un articolo di riferimento
+            "recall@k_tutti_gli_articoli": _pct(sum(all_gold_retrieved(r, it(r).gold_passages) for r in with_gold),
+                                                len(with_gold)),
             "mrr": round(sum(1 / x for x in ranks if x) / len(ranks), 3) if ranks else None,
         },
         "comportamento_stima_automatica": {

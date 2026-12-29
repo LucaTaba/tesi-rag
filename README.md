@@ -117,7 +117,7 @@ I criteri completi sono in `data/datasets/CRITERI_VALUTAZIONE.md`. In breve, due
    interna della pipeline) è tra quelli accettabili per la domanda.
 
 Automatico, per ciascuna configurazione:
-- **Recupero**: recall@k e MRR dei passaggi gold.
+- **Recupero**: recall@k (trovato almeno uno degli articoli di riferimento, oppure tutti) e MRR.
 - **Comportamento (stima)**: decisione accettabile per classe, astensioni su risolvibili,
   risposte su domande insufficienti, matrice classe × decisione.
 - **Citazioni**: risposte con citazione, citazioni che puntano a un passaggio gold.

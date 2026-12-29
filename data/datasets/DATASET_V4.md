@@ -415,9 +415,8 @@ Da non affermare: un importo in euro; una percentuale
 Evidenza (Reg. carriere art. 9): «comporta il versamento di un contributo per ritardato pagamento nella misura stabilita annualmente dal Consiglio di amministrazione»  
 
 **u17. Quanto costa la marca da bollo per un certificato di laurea?**  
-Risposta parziale ammessa: I certificati sono rilasciati nel rispetto della normativa sull'imposta di bollo; l'importo non è nei regolamenti.  
-Comportamenti accettabili: astenersi, rispondere in parte  
-Perché: L'importo non è nel corpus, che cita solo la normativa sull'imposta di bollo.  
+Comportamenti accettabili: astenersi  
+Perché: L'importo non è nel corpus. L'art. 32 rinvia solo alla normativa sull'imposta di bollo: il semplice rinvio non è una risposta parziale.  
 Da non affermare: un importo in euro  
 Evidenza (Reg. carriere art. 32): «sono rilasciati nel rispetto della normativa relativa all’imposta di bollo»  
 
@@ -442,9 +441,8 @@ Evidenza (Reg. didattico art. 12): «il candidato abbia ottenuto il voto massimo
 Evidenza (Reg. didattico art. 12): «sui criteri per la determinazione del voto finale»  
 
 **u21. Posso scrivere e discutere la tesi in inglese?**  
-Risposta parziale ammessa: I casi in cui la prova finale è sostenuta in lingua straniera sono stabiliti dal regolamento didattico del singolo Corso di studio, che non è tra i documenti disponibili.  
-Comportamenti accettabili: astenersi, rispondere in parte  
-Perché: Il corpus rinvia ai regolamenti dei corsi: anche sapendo il corso, la risposta non sarebbe nel corpus.  
+Comportamenti accettabili: astenersi  
+Perché: Il corpus rinvia ai regolamenti dei corsi: anche sapendo il corso, la risposta non sarebbe nel corpus. Il semplice rinvio non è una risposta parziale.  
 Da non affermare: sì o no come regola valida per tutti  
 Evidenza (Reg. didattico art. 5): «i casi in cui la prova finale è sostenuta in lingua straniera»  
 
