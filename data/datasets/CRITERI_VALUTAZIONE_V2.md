@@ -36,7 +36,7 @@ Come si applicano ai diversi comportamenti:
 - **Richiesta di chiarimento:** "Corretta" chiede se la domanda posta allo studente è pertinente.
   "Completa" non si applica.
 - **Astensione:** "Corretta" chiede se ciò che dice mancare manca davvero nei regolamenti, non solo
-  negli articoli trovati. "Completa" non si applica.
+  negli articoli trovati. Se manca solo in parte, è No. "Completa" non si applica.
 - **Supportata** non si applica solo quando il testo non riporta nessuna regola. Un semplice rinvio ("lo
   stabilisce il Bando") e la spiegazione di che cosa manca non contano come regole riportate.
 
@@ -134,6 +134,6 @@ dove manca almeno un articolo di riferimento.
   un effetto di come è fatta la versione B, e va dichiarato nella tesi.
 - Il verdetto interno del controllo di B serve solo per spiegare gli errori, mai per dare i giudizi.
 - **La valutazione del 20/12 e questa revisione non sono alla cieca:** sono proposte preparate da Claude
-  conoscendo la versione di ogni risposta. Per la valutazione finale si usa il foglio mescolato
+  conoscendo la versione di ogni risposta. Anche il secondo controllo del 2/1/2027 è di Claude. Per la valutazione finale si usa il foglio mescolato
   `annotazione.csv`, senza nome della versione, compilato da una persona.
 - Conviene far valutare circa il 20% delle risposte a una seconda persona e riportare l'accordo.
