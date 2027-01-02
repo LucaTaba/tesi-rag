@@ -1,5 +1,7 @@
 # Criteri di valutazione delle risposte (dataset v3)
 
+> Versione inviata al relatore il 20/12/2026. La revisione proposta è in `CRITERI_VALUTAZIONE_V2.md`.
+
 Questi criteri seguono le tre indicazioni del relatore:
 
 1. ammettere più comportamenti corretti quando sono giustificati;
